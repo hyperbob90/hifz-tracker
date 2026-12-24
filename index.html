@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hifz-Tracker" />
+  <title>Hifz-Tracker · iPhone Safari</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #14b8a6;
+      --accent-dark: #0d9488;
+      --accent-text: #042f2e;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --gray: #475569;
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --accent-text: #ffffff;
+      --green: #10b981;
+      --yellow: #d97706;
+      --red: #dc2626;
+      --gray: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      font-size: 16px; line-height: 1.45;
+      overscroll-behavior-y: none;
+    }
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(var(--safe-top) + 10px) 16px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; letter-spacing: -0.02em; }
+    .brand .sub { font-size: 0.75rem; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.72rem; font-weight: 600; padding: 4px 8px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    }
+    .badge.online { color: var(--green); border-color: var(--green); }
+    .badge.offline { color: var(--yellow); border-color: var(--yellow); }
+    .icon-btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    main {
+      padding: 14px 14px calc(var(--safe-bottom) + 84px);
+      max-width: 680px; margin: 0 auto;
+    }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 1.02rem; }
+    .card p.hint { margin: 0 0 10px; font-size: 0.82rem; color: var(--muted); }
+
+    .day-pills {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px;
+    }
+    .day-pill {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 8px 2px; text-align: center; cursor: pointer;
+      font-size: 0.78rem; font-weight: 600;
+    }
+    .day-pill span { display: block; font-size: 0.65rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
+    .day-pill.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .day-pill.active span { color: var(--accent-text); opacity: 0.85; }
+
+    .progress-wrap { background: var(--surface-2); border-radius: 999px; height: 8px; overflow: hidden; margin: 8px 0 12px; }
+    .progress-bar { height: 100%; background: var(--accent); transition: width 0.25s ease; }
+
+    .surah-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+    }
+    .surah-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+    .surah-check {
+      width: 24px; height: 24px; accent-color: var(--green); flex-shrink: 0; cursor: pointer;
+    }
+    .surah-title { font-weight: 600; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .surah-meta { font-size: 0.75rem; color: var(--muted); }
+    .surah-row.done .surah-title { text-decoration: line-through; opacity: 0.65; }
+    .ampel-group { display: flex; gap: 4px; flex-shrink: 0; }
+    .ampel-btn {
+      width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); cursor: pointer; font-size: 0.72rem; font-weight: 700; color: var(--muted);
+    }
+    .ampel-btn.g.selected { background: var(--green); color: #fff; border-color: var(--green); }
+    .ampel-btn.y.selected { background: var(--yellow); color: #fff; border-color: var(--yellow); }
+    .ampel-btn.r.selected { background: var(--red); color: #fff; border-color: var(--red); }
+
+    .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 110px; }
+    input, select, textarea {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      font-size: 0.95rem; font-family: inherit;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: var(--accent); color: var(--accent-text); border: none;
+      border-radius: 12px; padding: 11px 14px; font-size: 0.92rem; font-weight: 700;
+      cursor: pointer; width: 100%;
+    }
+    .btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.success { background: var(--green); color: #fff; }
+    .btn.danger { background: var(--red); color: #fff; }
+    .btn.small { padding: 7px 10px; font-size: 0.8rem; width: auto; }
+
+    .stepper {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .step-chip {
+      flex: 0 0 auto; min-width: 62px; text-align: center; padding: 7px 8px;
+      border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2);
+      font-size: 0.75rem; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .step-chip.done { background: var(--green); color: #fff; border-color: var(--green); }
+    .step-chip.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+    .tap-box {
+      background: var(--surface-2); border: 2px solid var(--accent);
+      border-radius: 20px; padding: 26px 16px; text-align: center;
+      cursor: pointer; user-select: none; margin-bottom: 12px;
+      transition: transform 0.08s ease;
+    }
+    .tap-box:active { transform: scale(0.98); }
+    .tap-phase { font-size: 0.88rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+    .tap-count { font-size: 3.2rem; font-weight: 800; margin: 6px 0; line-height: 1; }
+    .tap-sub { font-size: 0.82rem; color: var(--muted); }
+
+    .arabic-box {
+      direction: rtl; text-align: right; font-size: 1.35rem; line-height: 2.1;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 12px; font-family: "Traditional Arabic", "Amiri", serif;
+    }
+
+    .pair-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+    .pair-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; color: var(--accent); }
+    .pair-line { font-size: 0.85rem; margin-bottom: 4px; }
+    .pair-note { font-size: 0.8rem; color: var(--muted); margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
+    .blurred { filter: blur(6px); user-select: none; cursor: pointer; }
+
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 8px 6px calc(var(--safe-bottom) + 6px);
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.68rem; font-weight: 600; cursor: pointer; padding: 4px 2px;
+    }
+    .nav-btn .ico { font-size: 1.25rem; line-height: 1; }
+    .nav-btn.active { color: var(--accent); }
+
+    .toast {
+      position: fixed; bottom: calc(var(--safe-bottom) + 76px); left: 50%; transform: translateX(-50%);
+      background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 60;
+    }
+    .toast.show { opacity: 0.95; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Hifz-Tracker</h1>
+      <div class="sub">Juz 28–30 &amp; Yasin · Safari</div>
+    </div>
+    <div class="header-actions">
+      <span id="netBadge" class="badge online">● Online</span>
+      <button id="themeBtn" class="icon-btn" onclick="toggleTheme()">☀️ Hell</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="tab-plan" class="tab-view active">
+      <div class="card">
+        <h2>7-Tage-Muraja‘ah (Suren intakt)</h2>
+        <p class="hint">Suren bleiben zusammen (±2 S. Toleranz). Hake jede rezitierte Sure ab und bewerte sie per Ampel (S = Sicher, M = Mittel, W = Schwach).</p>
+        <div id="dayPills" class="day-pills"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;">
+          <strong id="dayTitle"></strong>
+          <span id="dayProgressText" style="color:var(--muted);"></span>
+        </div>
+        <div class="progress-wrap"><div id="dayProgressBar" class="progress-bar" style="width:0%"></div></div>
+        <div id="daySurahList"></div>
+        <button class="btn secondary small" onclick="resetCurrentDay()" style="margin-top:6px;">Heutige Häkchen zurücksetzen</button>
+      </div>
+    </section>
+
+    <section id="tab-learn" class="tab-view">
+      <div class="card">
+        <h2>Flexibler Lern-Modus (20 / 10 / 10)</h2>
+        <p class="hint">Pro Chunk 20× wiederholen, dann 10× Verbindung mit dem vorherigen Chunk. Am Ende 10× alles neu Gelernte am Stück.</p>
+        <div class="row">
+          <div>
+            <label style="font-size:0.75rem;color:var(--muted);">Sure</label>
+            <select id="learnSurah"></select>
+          </div>
+          <div>
+            <label style="font-size:0.75rem;color:var(--muted);">Von Vers</label>
+            <input id="learnFrom" type="number" min="1" value="18" />
+          </div>
+          <div>
+            <label style="font-size:0.75rem;color:var(--muted);">Bis Vers</label>
+            <input id="learnTo" type="number" min="1" value="21" />
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn secondary small" onclick="changeChunks(-1)">− Chunk</button>
+          <button class="btn secondary small" onclick="changeChunks(1)">+ Chunk</button>
+          <button class="btn secondary small" onclick="loadArabicVerses()">Arab. Text laden (Online)</button>
+        </div>
+        <div id="arabicPreview" class="arabic-box" style="display:none;"></div>
+
+        <div id="learnStepper" class="stepper"></div>
+
+        <div class="tap-box" onclick="incrementRep()">
+          <div id="tapPhase" class="tap-phase">Chunk 1</div>
+          <div id="tapCount" class="tap-count">0 / 20</div>
+          <div id="tapSub" class="tap-sub">Tippen oder Leertaste für +1</div>
+        </div>
+
+        <div class="row">
+          <button class="btn secondary small" onclick="decrementRep()">−1 Zurück</button>
+          <button class="btn secondary small" onclick="nextPhase()">Phase weiter ➔</button>
+          <button class="btn secondary small" onclick="resetLearnSession()">Neu starten</button>
+        </div>
+
+        <button class="btn success" style="margin-top:8px;" onclick="confirmLearnedVerses()">
+          ✓ Neu gelernte Verse bestätigen &amp; speichern
+        </button>
+      </div>
+    </section>
+
+    <section id="tab-stock" class="tab-view">
+      <div class="card">
+        <h2>Mein Bestand (Juz 28–30 &amp; Yasin)</h2>
+        <p class="hint">Tippe auf eine Sure, um den Status (Gelernt / Teilweise / Offen) anzupassen. Voreingestellt: Juz 28–30 außer al-Mujadilah &amp; letzte 2 S. al-Hashr.</p>
+        <div id="stockSummary" style="font-size:0.85rem;margin-bottom:10px;color:var(--accent);font-weight:600;"></div>
+        <div id="stockList"></div>
+      </div>
+      <div class="card">
+        <h2>Zuletzt neu gelernt (Sabaq-Verlauf)</h2>
+        <div id="sabaqHistory"></div>
+      </div>
+    </section>
+
+    <section id="tab-muta" class="tab-view">
+      <div class="card">
+        <h2>Tarteel-Fehlerlog (Schnell-Eingabe)</h2>
+        <p class="hint">Da Tarteel.ai keinen direkten Export anbietet, kannst du Fehler hier in 5 Sekunden nach der Sitzung festhalten.</p>
+        <div class="row">
+          <select id="errSurah"></select>
+          <input id="errVerse" type="number" min="1" placeholder="Vers" />
+        </div>
+        <div class="row">
+          <select id="errType">
+            <option value="Mutashabihat">Mutashabihat</option>
+            <option value="Wort verwechselt">Wort verwechselt</option>
+            <option value="Verssprung">Verssprung</option>
+            <option value="Endung / Harakat">Endung / Harakat</option>
+          </select>
+          <input id="errNote" type="text" placeholder="Kurze Notiz (optional)" />
+        </div>
+        <button class="btn" onclick="addTarteelError()">+ Fehler speichern</button>
+        <div id="tarteelLogList" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>Mutashabihat-Trainer &amp; Online-Suche</h2>
+        <p class="hint">Suche online per Quran-API nach ähnlichen Wortfolgen oder übe deine gespeicherten Paare im Quiz-Modus.</p>
+        <div class="row">
+          <input id="simQuery" type="text" placeholder="Arab. Wortfolge (z.B. سبح لله)" />
+          <button class="btn small" onclick="searchSimilarOnline()">Online suchen</button>
+        </div>
+        <div id="simResults" style="margin-bottom:12px;"></div>
+
+        <div class="row" style="margin-top:8px;">
+          <button class="btn secondary small" id="quizToggleBtn" onclick="toggleMutaQuiz()">Quiz-Modus: Aus</button>
+          <button class="btn secondary small" onclick="toggleNewPairForm()">+ Neues Paar</button>
+        </div>
+
+        <div id="newPairForm" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+          <input id="mpTitle" placeholder="Titel (z.B. Juz 28 · al-Hashr vs. as-Saff)" style="margin-bottom:8px;" />
+          <input id="mpA" placeholder="Stelle A (z.B. 59:1 – Sabbaha lillahi...)" style="margin-bottom:8px;" />
+          <input id="mpB" placeholder="Stelle B (z.B. 61:1 – Sabbaha lillahi...)" style="margin-bottom:8px;" />
+          <input id="mpNote" placeholder="Eselsbrücke / Unterschied" style="margin-bottom:8px;" />
+          <button class="btn success" onclick="saveMutashabihatPair()">Paar speichern</button>
+        </div>
+
+        <div id="mutaList" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-backup" class="tab-view">
+      <div class="card">
+        <h2>Daten-Export &amp; Handywechsel</h2>
+        <p class="hint">Alle Daten liegen lokal in Safari. Exportiere regelmäßig eine JSON-Datei (z. B. in iCloud Drive / Dateien), um sie auf einem neuen iPhone wiederherzustellen.</p>
+        <button class="btn" onclick="exportBackupFile()" style="margin-bottom:10px;">⬇ Backup-Datei (.json) herunterladen</button>
+        <label class="btn secondary" style="margin-bottom:10px;cursor:pointer;">
+          ⬆ Backup-Datei (.json) importieren
+          <input type="file" accept=".json,application/json" style="display:none;" onchange="importBackupFile(event)" />
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>Zwischenablage-Backup (Fallback)</h2>
+        <p class="hint">Alternativ kannst du deine Daten als Text kopieren oder hier einfügen.</p>
+        <textarea id="backupText" rows="5" placeholder="JSON-Backup hier einfügen oder über den Button erzeugen..."></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button class="btn secondary small" onclick="copyBackupText()">In Zwischenablage kopieren</button>
+          <button class="btn success small" onclick="importBackupText()">Aus Text wiederherstellen</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('plan', this)"><span class="ico">📅</span>Plan</button>
+    <button class="nav-btn" onclick="switchTab('learn', this)"><span class="ico">🔁</span>Lernen</button>
+    <button class="nav-btn" onclick="switchTab('stock', this)"><span class="ico">📖</span>Bestand</button>
+    <button class="nav-btn" onclick="switchTab('muta', this)"><span class="ico">⚡</span>Mutash.</button>
+    <button class="nav-btn" onclick="switchTab('backup', this)"><span class="ico">💾</span>Backup</button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "hifz_tracker_safari_v1";
+
+    const SURAHS = [
+      { n: 36, name: "Ya-Sin", pages: 5.5, juz: "Yasin" },
+      { n: 58, name: "al-Mujadilah", pages: 3.5, juz: 28 },
+      { n: 59, name: "al-Hashr", pages: 3.5, juz: 28 },
+      { n: 60, name: "al-Mumtahanah", pages: 2.5, juz: 28 },
+      { n: 61, name: "as-Saff", pages: 1.5, juz: 28 },
+      { n: 62, name: "al-Jumu'ah", pages: 1.5, juz: 28 },
+      { n: 63, name: "al-Munafiqun", pages: 1.5, juz: 28 },
+      { n: 64, name: "at-Taghabun", pages: 2.0, juz: 28 },
+      { n: 65, name: "at-Talaq", pages: 2.0, juz: 28 },
+      { n: 66, name: "at-Tahrim", pages: 2.0, juz: 28 },
+      { n: 67, name: "al-Mulk", pages: 2.5, juz: 29 },
+      { n: 68, name: "al-Qalam", pages: 2.5, juz: 29 },
+      { n: 69, name: "al-Haqqah", pages: 2.0, juz: 29 },
+      { n: 70, name: "al-Ma'arij", pages: 1.5, juz: 29 },
+      { n: 71, name: "Nuh", pages: 1.5, juz: 29 },
+      { n: 72, name: "al-Jinn", pages: 2.0, juz: 29 },
+      { n: 73, name: "al-Muzzammil", pages: 1.5, juz: 29 },
+      { n: 74, name: "al-Muddaththir", pages: 2.0, juz: 29 },
+      { n: 75, name: "al-Qiyamah", pages: 1.2, juz: 29 },
+      { n: 76, name: "al-Insan", pages: 2.0, juz: 29 },
+      { n: 77, name: "al-Mursalat", pages: 1.5, juz: 29 },
+      { n: 78, name: "an-Naba", pages: 1.5, juz: 30 },
+      { n: 79, name: "an-Nazi'at", pages: 1.5, juz: 30 },
+      { n: 80, name: "'Abasa", pages: 1.0, juz: 30 },
+      { n: 81, name: "at-Takwir", pages: 1.0, juz: 30 },
+      { n: 82, name: "al-Infitar", pages: 0.8, juz: 30 },
+      { n: 83, name: "al-Mutaffifin", pages: 1.3, juz: 30 },
+      { n: 84, name: "al-Inshiqaq", pages: 1.0, juz: 30 },
+      { n: 85, name: "al-Buruj", pages: 0.9, juz: 30 },
+      { n: 86, name: "at-Tariq", pages: 0.5, juz: 30 },
+      { n: 87, name: "al-A'la", pages: 0.6, juz: 30 },
+      { n: 88, name: "al-Ghashiyah", pages: 0.8, juz: 30 },
+      { n: 89, name: "al-Fajr", pages: 1.2, juz: 30 },
+      { n: 90, name: "al-Balad", pages: 0.6, juz: 30 },
+      { n: 91, name: "ash-Shams", pages: 0.5, juz: 30 },
+      { n: 92, name: "al-Layl", pages: 0.7, juz: 30 },
+      { n: 93, name: "ad-Duha", pages: 0.4, juz: 30 },
+      { n: 94, name: "ash-Sharh", pages: 0.3, juz: 30 },
+      { n: 95, name: "at-Tin", pages: 0.3, juz: 30 },
+      { n: 96, name: "al-'Alaq", pages: 0.6, juz: 30 },
+      { n: 97, name: "al-Qadr", pages: 0.2, juz: 30 },
+      { n: 98, name: "al-Bayyinah", pages: 0.7, juz: 30 },
+      { n: 99, name: "az-Zalzalah", pages: 0.3, juz: 30 },
+      { n: 100, name: "al-'Adiyat", pages: 0.4, juz: 30 },
+      { n: 101, name: "al-Qari'ah", pages: 0.3, juz: 30 },
+      { n: 102, name: "at-Takathur", pages: 0.3, juz: 30 },
+      { n: 103, name: "al-'Asr", pages: 0.2, juz: 30 },
+      { n: 104, name: "al-Humazah", pages: 0.3, juz: 30 },
+      { n: 105, name: "al-Fil", pages: 0.2, juz: 30 },
+      { n: 106, name: "Quraysh", pages: 0.2, juz: 30 },
+      { n: 107, name: "al-Ma'un", pages: 0.3, juz: 30 },
+      { n: 108, name: "al-Kawthar", pages: 0.2, juz: 30 },
+      { n: 109, name: "al-Kafirun", pages: 0.3, juz: 30 },
+      { n: 110, name: "an-Nasr", pages: 0.2, juz: 30 },
+      { n: 111, name: "al-Masad", pages: 0.2, juz: 30 },
+      { n: 112, name: "al-Ikhlas", pages: 0.2, juz: 30 },
+      { n: 113, name: "al-Falaq", pages: 0.2, juz: 30 },
+      { n: 114, name: "an-Nas", pages: 0.2, juz: 30 }
+    ];
+
+    const WEEK_PLAN = [
+      { id: 1, short: "Mo", label: "Tag 1, Mo · Juz 28 (Suren 58–61 · 11 S.)", surahs: [58,59,60,61] },
+      { id: 2, short: "Di", label: "Tag 2, Di · Juz 28 (Suren 62–66 · 9 S.)", surahs: [62,63,64,65,66] },
+      { id: 3, short: "Mi", label: "Tag 3, Mi · Juz 29 (Suren 67–71 · 10 S.)", surahs: [67,68,69,70,71] },
+      { id: 4, short: "Do", label: "Tag 4, Do · Juz 29 (Suren 72–77 · 10 S.)", surahs: [72,73,74,75,76,77] },
+      { id: 5, short: "Fr", label: "Tag 5, Fr · Juz 30 (Suren 78–88 · 10 S.)", surahs: [78,79,80,81,82,83,84,85,86,87,88] },
+      { id: 6, short: "Sa", label: "Tag 6, Sa · Juz 30 (Suren 89–114 · 10 S.)", surahs: [89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
+      { id: 7, short: "So", label: "Tag 7, So · Sure 36 (Ya-Sin)", surahs: [36] }
+    ];
+
+    function defaultState() {
+      const stock = {};
+      SURAHS.forEach(s => {
+        if (s.n === 58) stock[s.n] = { status: "offen", quality: "y" };
+        else if (s.n === 59) stock[s.n] = { status: "teilweise", quality: "y", note: "Ohne letzte 2 Seiten" };
+        else stock[s.n] = { status: "gelernt", quality: "g" };
+      });
+      return {
+        theme: "dark",
+        selectedDay: ((new Date().getDay() + 6) % 7) + 1,
+        checkedToday: {},
+        stock,
+        sabaqHistory: [],
+        tarteelErrors: [],
+        mutashabihat: [
+          {
+            id: 1,
+            title: "Juz 28 · Sure al-Hashr vs. Sure as-Saff",
+            a: "59:1 – Sabbaha lillahi ma fis-samawati wa ma fil-ard...",
+            b: "61:1 – Sabbaha lillahi ma fis-samawati wa ma fil-ard...",
+            note: "Beide starten identisch. In al-Hashr folgt 'Huwal-ladhi akhraja...', in as-Saff folgt 'Ya ayyuhal-ladhina amanu lima taquluna...'."
+          },
+          {
+            id: 2,
+            title: "Juz 29 · Sure al-Mursalat (Wiederholungs-Vers)",
+            a: "77:15, 19, 24, 28, 34, 37, 40, 45, 47, 49 – Wailun yauma'idhin lil-mukadhdhibin",
+            b: "83:10 – Wailun yauma'idhin lil-mukadhdhibin (al-Mutaffifin)",
+            note: "In al-Mursalat 10× als Refrain; in al-Mutaffifin folgt direkt 'Alladhina yukadhdhibuna bi-yaumid-din'."
+          },
+          {
+            id: 3,
+            title: "Juz 30 · Sure al-A'la vs. Sure al-Ghashiyah",
+            a: "87:9 – Fadhakkir in nafa'atidh-dhikra",
+            b: "88:21 – Fadhakkir innama anta mudhakkir",
+            note: "al-A'la: 'in nafa'at' (wenn es nützt). al-Ghashiyah: 'innama anta mudhakkir' (du bist nur ein Ermahner)."
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let learnChunks = 3;
+    let learnPhases = [];
+    let currentPhaseIdx = 0;
+    let currentRep = 0;
+    let quizMode = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return Object.assign(defaultState(), JSON.parse(raw));
+      } catch {
+        return defaultState();
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("themeBtn").textContent = state.theme === "dark" ? "☀️ Hell" : "🌙 Dunkel";
+    }
+    function toggleTheme() {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState();
+      applyTheme();
+    }
+    function updateNetBadge() {
+      const el = document.getElementById("netBadge");
+      if (navigator.onLine) {
+        el.textContent = "● Online";
+        el.className = "badge online";
+      } else {
+        el.textContent = "● Offline";
+        el.className = "badge offline";
+      }
+    }
+    window.addEventListener("online", updateNetBadge);
+    window.addEventListener("offline", updateNetBadge);
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      window.scrollTo(0, 0);
+    }
+
+    function renderPlan() {
+      const pills = document.getElementById("dayPills");
+      pills.innerHTML = "";
+      WEEK_PLAN.forEach(d => {
+        const b = document.createElement("button");
+        b.className = "day-pill" + (d.id === state.selectedDay ? " active" : "");
+        b.innerHTML = `${d.short}<span>${d.surahs[0] === 36 ? "Yasin" : d.surahs[0] + "–" + d.surahs[d.surahs.length-1]}</span>`;
+        b.onclick = () => { state.selectedDay = d.id; saveState(); renderPlan(); };
+        pills.appendChild(b);
+      });
+
+      const day = WEEK_PLAN.find(d => d.id === state.selectedDay) || WEEK_PLAN[0];
+      document.getElementById("dayTitle").textContent = day.label;
+
+      const list = document.getElementById("daySurahList");
+      list.innerHTML = "";
+      let doneCount = 0;
+
+      day.surahs.forEach(sn => {
+        const s = SURAHS.find(x => x.n === sn);
+        const st = state.stock[sn] || { status: "gelernt", quality: "g" };
+        const key = `${day.id}_${sn}`;
+        const isDone = !!state.checkedToday[key];
+        if (isDone) doneCount++;
+
+        const row = document.createElement("div");
+        row.className = "surah-row" + (isDone ? " done" : "");
+        const statusHint = st.status === "offen" ? " · (noch offen)" : (st.status === "teilweise" ? " · (teilweise)" : "");
+        row.innerHTML = `
+          <div class="surah-left">
+            <input type="checkbox" class="surah-check" ${isDone ? "checked" : ""} onchange="toggleSurahDone('${key}')" />
+            <div>
+              <div class="surah-title">${s.n}. ${s.name}</div>
+              <div class="surah-meta">${s.pages} S.${statusHint}</div>
+            </div>
+          </div>
+          <div class="ampel-group">
+            <button class="ampel-btn g ${st.quality === 'g' ? 'selected' : ''}" onclick="setQuality(${sn},'g')">S</button>
+            <button class="ampel-btn y ${st.quality === 'y' ? 'selected' : ''}" onclick="setQuality(${sn},'y')">M</button>
+            <button class="ampel-btn r ${st.quality === 'r' ? 'selected' : ''}" onclick="setQuality(${sn},'r')">W</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      const pct = Math.round((doneCount / day.surahs.length) * 100);
+      document.getElementById("dayProgressText").textContent = `${doneCount} / ${day.surahs.length} Suren (${pct}%)`;
+      document.getElementById("dayProgressBar").style.width = pct + "%";
+    }
+
+    function toggleSurahDone(key) {
+      state.checkedToday[key] = !state.checkedToday[key];
+      saveState();
+      renderPlan();
+    }
+    function setQuality(sn, q) {
+      if (!state.stock[sn]) state.stock[sn] = { status: "gelernt", quality: q };
+      state.stock[sn].quality = q;
+      saveState();
+      renderPlan();
+      renderStock();
+    }
+    function resetCurrentDay() {
+      const day = WEEK_PLAN.find(d => d.id === state.selectedDay);
+      day.surahs.forEach(sn => delete state.checkedToday[`${day.id}_${sn}`]);
+      saveState();
+      renderPlan();
+      toast("Tages-Häkchen zurückgesetzt");
+    }
+
+    function buildLearnPhases() {
+      learnPhases = [];
+      for (let i = 1; i <= learnChunks; i++) {
+        learnPhases.push({ label: `Chunk ${i}`, short: `C${i}`, target: 20, desc: `Neuen Chunk ${i} 20× wiederholen` });
+        if (i >= 2) {
+          learnPhases.push({ label: `Verbindung C${i-1}+C${i}`, short: `V${i-1}`, target: 10, desc: `Chunk ${i-1} & Chunk ${i} zusammen 10× verbinden` });
+        }
+      }
+      learnPhases.push({ label: "Gesamt-Abschluss", short: "Gesamt", target: 10, desc: "Alles heute neu Gelernte 10× am Stück wiederholen" });
+      if (currentPhaseIdx >= learnPhases.length) currentPhaseIdx = 0;
+      currentRep = 0;
+      renderLearn();
+    }
+
+    function changeChunks(delta) {
+      learnChunks = Math.max(1, Math.min(15, learnChunks + delta));
+      buildLearnPhases();
+      toast(`${learnChunks} Chunks eingestellt`);
+    }
+
+    function renderLearn() {
+      const stepper = document.getElementById("learnStepper");
+      stepper.innerHTML = "";
+      learnPhases.forEach((p, idx) => {
+        const c = document.createElement("div");
+        c.className = "step-chip" + (idx < currentPhaseIdx ? " done" : (idx === currentPhaseIdx ? " active" : ""));
+        c.innerHTML = `${p.short}<br>${p.target}×`;
+        c.onclick = () => { currentPhaseIdx = idx; currentRep = 0; renderLearn(); };
+        stepper.appendChild(c);
+      });
+      const cur = learnPhases[currentPhaseIdx];
+      document.getElementById("tapPhase").textContent = cur.label;
+      document.getElementById("tapCount").textContent = `${currentRep} / ${cur.target}`;
+      document.getElementById("tapSub").textContent = cur.desc;
+    }
+
+    function incrementRep() {
+      const cur = learnPhases[currentPhaseIdx];
+      currentRep++;
+      if (currentRep >= cur.target) {
+        if (currentPhaseIdx < learnPhases.length - 1) {
+          currentPhaseIdx++;
+          currentRep = 0;
+          toast(`Weiter: ${learnPhases[currentPhaseIdx].label}`);
+        } else {
+          currentRep = cur.target;
+          toast("Geschafft! Jetzt Verse bestätigen & speichern.");
+        }
+      }
+      renderLearn();
+    }
+    function decrementRep() {
+      if (currentRep > 0) currentRep--;
+      renderLearn();
+    }
+    function nextPhase() {
+      if (currentPhaseIdx < learnPhases.length - 1) {
+        currentPhaseIdx++;
+        currentRep = 0;
+        renderLearn();
+      }
+    }
+    function resetLearnSession() {
+      currentPhaseIdx = 0;
+      currentRep = 0;
+      renderLearn();
+      toast("Lern-Runde zurückgesetzt");
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space" && document.getElementById("tab-learn").classList.contains("active")) {
+        if (!["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+          e.preventDefault();
+          incrementRep();
+        }
+      }
+    });
+
+    async function loadArabicVerses() {
+      const box = document.getElementById("arabicPreview");
+      if (!navigator.onLine) {
+        toast("Offline – arabischer Text kann nur online geladen werden.");
+        return;
+      }
+      const sn = document.getElementById("learnSurah").value;
+      const fromV = parseInt(document.getElementById("learnFrom").value, 10) || 1;
+      const toV = parseInt(document.getElementById("learnTo").value, 10) || fromV;
+      box.style.display = "block";
+      box.textContent = "Lade Verse...";
+      try {
+        const res = await fetch(`https://api.alquran.cloud/v1/surah/${sn}/quran-uthmani`);
+        const data = await res.json();
+        const ayahs = data.data.ayahs.filter(a => a.numberInSurah >= fromV && a.numberInSurah <= toV);
+        box.innerHTML = ayahs.map(a => `${a.text} ﴿${a.numberInSurah}﴾`).join(" ");
+      } catch {
+        box.textContent = "Fehler beim Laden (API nicht erreichbar).";
+      }
+    }
+
+    function confirmLearnedVerses() {
+      const sn = parseInt(document.getElementById("learnSurah").value, 10);
+      const fromV = document.getElementById("learnFrom").value;
+      const toV = document.getElementById("learnTo").value;
+      const s = SURAHS.find(x => x.n === sn);
+      const entry = {
+        date: new Date().toLocaleDateString("de-DE"),
+        surah: sn,
+        name: s ? s.name : `Sure ${sn}`,
+        verses: `${fromV}–${toV}`,
+        chunks: learnChunks
+      };
+      state.sabaqHistory.unshift(entry);
+      if (state.stock[sn] && state.stock[sn].status === "offen") {
+        state.stock[sn].status = "teilweise";
+      }
+      saveState();
+      renderStock();
+      renderPlan();
+      toast(`Gespeichert: ${entry.name} (${entry.verses})`);
+    }
+
+    function renderStock() {
+      const list = document.getElementById("stockList");
+      list.innerHTML = "";
+      let learned = 0, partial = 0, open = 0;
+      SURAHS.forEach(s => {
+        const st = state.stock[s.n] || { status: "gelernt", quality: "g" };
+        if (st.status === "gelernt") learned++;
+        else if (st.status === "teilweise") partial++;
+        else open++;
+
+        const row = document.createElement("div");
+        row.className = "surah-row";
+        const badgeColor = st.status === "gelernt" ? "var(--green)" : (st.status === "teilweise" ? "var(--yellow)" : "var(--gray)");
+        row.innerHTML = `
+          <div>
+            <div class="surah-title">${s.n}. ${s.name}</div>
+            <div class="surah-meta">Juz ${s.juz} · ${s.pages} S.${st.note ? " · " + st.note : ""}</div>
+          </div>
+          <button class="btn small" style="background:${badgeColor};color:#fff;" onclick="cycleStockStatus(${s.n})">${st.status}</button>
+        `;
+        list.appendChild(row);
+      });
+      document.getElementById("stockSummary").textContent = `Gelernt: ${learned} · Teilweise: ${partial} · Offen: ${open}`;
+
+      const hist = document.getElementById("sabaqHistory");
+      if (!state.sabaqHistory.length) {
+        hist.innerHTML = `<p class="hint">Noch keine neuen Verse über den Lern-Modus bestätigt.</p>`;
+      } else {
+        hist.innerHTML = state.sabaqHistory.slice(0, 15).map(h =>
+          `<div class="pair-line">• <strong>${h.date}</strong>: Sure ${h.surah} (${h.name}), Verse ${h.verses} (${h.chunks} Chunks)</div>`
+        ).join("");
+      }
+    }
+
+    function cycleStockStatus(sn) {
+      const order = ["gelernt", "teilweise", "offen"];
+      const cur = (state.stock[sn] && state.stock[sn].status) || "gelernt";
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      state.stock[sn].status = next;
+      saveState();
+      renderStock();
+      renderPlan();
+    }
+
+    function addTarteelError() {
+      const sn = parseInt(document.getElementById("errSurah").value, 10);
+      const v = document.getElementById("errVerse").value || "?";
+      const type = document.getElementById("errType").value;
+      const note = document.getElementById("errNote").value.trim();
+      const s = SURAHS.find(x => x.n === sn);
+      state.tarteelErrors.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleDateString("de-DE"),
+        surah: sn,
+        name: s ? s.name : `Sure ${sn}`,
+        verse: v,
+        type,
+        note
+      });
+      document.getElementById("errVerse").value = "";
+      document.getElementById("errNote").value = "";
+      saveState();
+      renderTarteelErrors();
+      toast("Tarteel-Fehler gespeichert");
+    }
+
+    function deleteTarteelError(id) {
+      state.tarteelErrors = state.tarteelErrors.filter(e => e.id !== id);
+      saveState();
+      renderTarteelErrors();
+    }
+
+    function renderTarteelErrors() {
+      const el = document.getElementById("tarteelLogList");
+      if (!state.tarteelErrors.length) {
+        el.innerHTML = `<p class="hint">Noch keine Tarteel-Fehler eingetragen.</p>`;
+        return;
+      }
+      el.innerHTML = state.tarteelErrors.slice(0, 15).map(e => `
+        <div class="pair-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${e.surah}:${e.verse} (${e.name}) · ${e.type}</strong>
+            <button class="btn secondary small" onclick="deleteTarteelError(${e.id})">✕</button>
+          </div>
+          <div class="pair-meta" style="font-size:0.78rem;color:var(--muted);">${e.date}${e.note ? " · " + e.note : ""}</div>
+        </div>
+      `).join("");
+    }
+
+    async function searchSimilarOnline() {
+      const q = document.getElementById("simQuery").value.trim();
+      const box = document.getElementById("simResults");
+      if (!q) { toast("Bitte arabische Wortfolge eingeben"); return; }
+      if (!navigator.onLine) { toast("Offline – Online-Suche benötigt Internet"); return; }
+      box.innerHTML = `<p class="hint">Suche im Quran...</p>`;
+      try {
+        const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/quran-simple-clean`);
+        const data = await res.json();
+        const matches = (data.data && data.data.matches) ? data.data.matches.slice(0, 8) : [];
+        if (!matches.length) {
+          box.innerHTML = `<p class="hint">Keine Treffer gefunden.</p>`;
+          return;
+        }
+        box.innerHTML = matches.map(m => `
+          <div class="pair-card">
+            <div class="pair-title">Sure ${m.surah.number} (${m.surah.englishName}) : Vers ${m.numberInSurah}</div>
+            <div class="arabic-box" style="margin:4px 0 0;font-size:1.1rem;padding:8px;">${m.text}</div>
+          </div>
+        `).join("");
+      } catch {
+        box.innerHTML = `<p class="hint">API-Suche fehlgeschlagen.</p>`;
+      }
+    }
+
+    function toggleMutaQuiz() {
+      quizMode = !quizMode;
+      document.getElementById("quizToggleBtn").textContent = "Quiz-Modus: " + (quizMode ? "An" : "Aus");
+      renderMutashabihat();
+    }
+    function toggleNewPairForm() {
+      const f = document.getElementById("newPairForm");
+      f.style.display = f.style.display === "none" ? "block" : "none";
+    }
+    function saveMutashabihatPair() {
+      const title = document.getElementById("mpTitle").value.trim() || "Neues Paar";
+      const a = document.getElementById("mpA").value.trim();
+      const b = document.getElementById("mpB").value.trim();
+      const note = document.getElementById("mpNote").value.trim();
+      if (!a || !b) { toast("Bitte Stelle A und Stelle B ausfüllen"); return; }
+      state.mutashabihat.unshift({ id: Date.now(), title, a, b, note });
+      ["mpTitle","mpA","mpB","mpNote"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("newPairForm").style.display = "none";
+      saveState();
+      renderMutashabihat();
+      toast("Mutashabihat-Paar gespeichert");
+    }
+    function renderMutashabihat() {
+      const el = document.getElementById("mutaList");
+      el.innerHTML = state.mutashabihat.map(m => `
+        <div class="pair-card">
+          <div class="pair-title">${m.title}</div>
+          <div class="pair-line"><strong>A:</strong> ${m.a}</div>
+          <div class="pair-line ${quizMode ? 'blurred' : ''}" onclick="this.classList.remove('blurred')"><strong>B:</strong> ${m.b}</div>
+          ${m.note ? `<div class="pair-note ${quizMode ? 'blurred' : ''}" onclick="this.classList.remove('blurred')">💡 ${m.note}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function exportBackupFile() {
+      const json = JSON.stringify(state, null, 2);
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `hifz-tracker-backup-${today}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("Backup-Datei heruntergeladen");
+    }
+    function importBackupFile(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = Object.assign(defaultState(), parsed);
+          saveState();
+          initAll();
+          toast("Backup erfolgreich wiederhergestellt!");
+        } catch {
+          toast("Ungültige Backup-Datei");
+        }
+      };
+      reader.readAsText(file);
+    }
+    function copyBackupText() {
+      const txt = JSON.stringify(state);
+      document.getElementById("backupText").value = txt;
+      navigator.clipboard?.writeText(txt);
+      toast("Backup in Zwischenablage kopiert");
+    }
+    function importBackupText() {
+      try {
+        const parsed = JSON.parse(document.getElementById("backupText").value);
+        state = Object.assign(defaultState(), parsed);
+        saveState();
+        initAll();
+        toast("Daten aus Text wiederhergestellt!");
+      } catch {
+        toast("Ungültiges JSON-Format");
+      }
+    }
+
+    function populateSurahSelects() {
+      const opts = SURAHS.map(s => `<option value="${s.n}">${s.n}. ${s.name}</option>`).join("");
+      document.getElementById("learnSurah").innerHTML = opts;
+      document.getElementById("learnSurah").value = "59";
+      document.getElementById("errSurah").innerHTML = opts;
+      document.getElementById("errSurah").value = "68";
+    }
+
+    function initAll() {
+      applyTheme();
+      updateNetBadge();
+      populateSurahSelects();
+      renderPlan();
+      buildLearnPhases();
+      renderStock();
+      renderTarteelErrors();
+      renderMutashabihat();
+    }
+
+    initAll();
+  </script>
+</body>
+</html>
