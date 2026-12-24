@@ -109,7 +109,7 @@
     .surah-title { font-weight: 600; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .surah-meta { font-size: 0.75rem; color: var(--muted); }
     .surah-row.done .surah-title { text-decoration: line-through; opacity: 0.65; }
-    .ampel-group { display: flex; gap: 4px; flex-shrink: 0; }
+    .ampel-group { display: flex; gap: 4px; flex-shrink: 0; align-items: center; }
     .ampel-btn {
       width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--surface); cursor: pointer; font-size: 0.72rem; font-weight: 700; color: var(--muted);
@@ -209,6 +209,7 @@
   </header>
 
   <main>
+    <!-- TAB 1: WOCHEN-MURAJA'AH -->
     <section id="tab-plan" class="tab-view active">
       <div class="card">
         <h2>7-Tage-Muraja‘ah (Suren intakt)</h2>
@@ -224,6 +225,7 @@
       </div>
     </section>
 
+    <!-- TAB 2: AUSWENDIG-LERN-MODUS -->
     <section id="tab-learn" class="tab-view">
       <div class="card">
         <h2>Flexibler Lern-Modus (20 / 10 / 10)</h2>
@@ -269,19 +271,62 @@
       </div>
     </section>
 
+    <!-- TAB 3: BESTAND & MANUELLES HINZUFÜGEN / EDITIEREN -->
     <section id="tab-stock" class="tab-view">
       <div class="card">
-        <h2>Mein Bestand (Juz 28–30 &amp; Yasin)</h2>
-        <p class="hint">Tippe auf eine Sure, um den Status (Gelernt / Teilweise / Offen) anzupassen. Voreingestellt: Juz 28–30 außer al-Mujadilah &amp; letzte 2 S. al-Hashr.</p>
+        <h2>Gelerntes manuell hinzufügen / editieren</h2>
+        <p class="hint">Wähle eine beliebige Sure (1–114), um sie deinem Bestand hinzuzufügen oder Status, Verse/Notiz und Sicherheit zu bearbeiten.</p>
+        <div class="row">
+          <div>
+            <label style="font-size:0.75rem;color:var(--muted);">Sure (1–114)</label>
+            <select id="editSurahSelect" onchange="loadSurahIntoEditor()"></select>
+          </div>
+          <div>
+            <label style="font-size:0.75rem;color:var(--muted);">Status</label>
+            <select id="editSurahStatus">
+              <option value="gelernt">Gelernt</option>
+              <option value="teilweise">Teilweise</option>
+              <option value="offen">Offen</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label style="font-size:0.75rem;color:var(--muted);">Sicherheit</label>
+            <select id="editSurahQuality">
+              <option value="g">Sicher (Grün)</option>
+              <option value="y">Mittel (Gelb)</option>
+              <option value="r">Schwach (Rot)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:0.75rem;color:var(--muted);">Genaue Verse / Notiz</label>
+            <input id="editSurahNote" type="text" placeholder="z.B. Verse 1–17 oder Komplett" />
+          </div>
+        </div>
+        <button class="btn success" onclick="saveManualStock()">✓ Bestand speichern / aktualisieren</button>
+      </div>
+
+      <div class="card">
+        <h2>Mein Bestand</h2>
+        <p class="hint">Tippe auf ✏️ zum Bearbeiten oder auf das Status-Feld zum schnellen Wechseln.</p>
         <div id="stockSummary" style="font-size:0.85rem;margin-bottom:10px;color:var(--accent);font-weight:600;"></div>
         <div id="stockList"></div>
       </div>
+
       <div class="card">
-        <h2>Zuletzt neu gelernt (Sabaq-Verlauf)</h2>
+        <h2>Sabaq-Verlauf (Neu gelernte Verse)</h2>
+        <p class="hint">Du kannst hier manuell gelernte Verse eintragen sowie bestehende Einträge bearbeiten oder löschen.</p>
+        <div class="row">
+          <select id="manSabaqSurah"></select>
+          <input id="manSabaqVerses" type="text" placeholder="Verse (z.B. 18–21)" />
+        </div>
+        <button class="btn secondary" onclick="addManualSabaq()" style="margin-bottom:12px;">+ Manuell in Sabaq-Verlauf eintragen</button>
         <div id="sabaqHistory"></div>
       </div>
     </section>
 
+    <!-- TAB 4: MUTASHABIHAT & TARTEEL-LOG -->
     <section id="tab-muta" class="tab-view">
       <div class="card">
         <h2>Tarteel-Fehlerlog (Schnell-Eingabe)</h2>
@@ -329,6 +374,7 @@
       </div>
     </section>
 
+    <!-- TAB 5: BACKUP (IMPORT / EXPORT) -->
     <section id="tab-backup" class="tab-view">
       <div class="card">
         <h2>Daten-Export &amp; Handywechsel</h2>
@@ -365,66 +411,40 @@
   <script>
     const STORAGE_KEY = "hifz_tracker_safari_v1";
 
-    const SURAHS = [
-      { n: 36, name: "Ya-Sin", pages: 5.5, juz: "Yasin" },
-      { n: 58, name: "al-Mujadilah", pages: 3.5, juz: 28 },
-      { n: 59, name: "al-Hashr", pages: 3.5, juz: 28 },
-      { n: 60, name: "al-Mumtahanah", pages: 2.5, juz: 28 },
-      { n: 61, name: "as-Saff", pages: 1.5, juz: 28 },
-      { n: 62, name: "al-Jumu'ah", pages: 1.5, juz: 28 },
-      { n: 63, name: "al-Munafiqun", pages: 1.5, juz: 28 },
-      { n: 64, name: "at-Taghabun", pages: 2.0, juz: 28 },
-      { n: 65, name: "at-Talaq", pages: 2.0, juz: 28 },
-      { n: 66, name: "at-Tahrim", pages: 2.0, juz: 28 },
-      { n: 67, name: "al-Mulk", pages: 2.5, juz: 29 },
-      { n: 68, name: "al-Qalam", pages: 2.5, juz: 29 },
-      { n: 69, name: "al-Haqqah", pages: 2.0, juz: 29 },
-      { n: 70, name: "al-Ma'arij", pages: 1.5, juz: 29 },
-      { n: 71, name: "Nuh", pages: 1.5, juz: 29 },
-      { n: 72, name: "al-Jinn", pages: 2.0, juz: 29 },
-      { n: 73, name: "al-Muzzammil", pages: 1.5, juz: 29 },
-      { n: 74, name: "al-Muddaththir", pages: 2.0, juz: 29 },
-      { n: 75, name: "al-Qiyamah", pages: 1.2, juz: 29 },
-      { n: 76, name: "al-Insan", pages: 2.0, juz: 29 },
-      { n: 77, name: "al-Mursalat", pages: 1.5, juz: 29 },
-      { n: 78, name: "an-Naba", pages: 1.5, juz: 30 },
-      { n: 79, name: "an-Nazi'at", pages: 1.5, juz: 30 },
-      { n: 80, name: "'Abasa", pages: 1.0, juz: 30 },
-      { n: 81, name: "at-Takwir", pages: 1.0, juz: 30 },
-      { n: 82, name: "al-Infitar", pages: 0.8, juz: 30 },
-      { n: 83, name: "al-Mutaffifin", pages: 1.3, juz: 30 },
-      { n: 84, name: "al-Inshiqaq", pages: 1.0, juz: 30 },
-      { n: 85, name: "al-Buruj", pages: 0.9, juz: 30 },
-      { n: 86, name: "at-Tariq", pages: 0.5, juz: 30 },
-      { n: 87, name: "al-A'la", pages: 0.6, juz: 30 },
-      { n: 88, name: "al-Ghashiyah", pages: 0.8, juz: 30 },
-      { n: 89, name: "al-Fajr", pages: 1.2, juz: 30 },
-      { n: 90, name: "al-Balad", pages: 0.6, juz: 30 },
-      { n: 91, name: "ash-Shams", pages: 0.5, juz: 30 },
-      { n: 92, name: "al-Layl", pages: 0.7, juz: 30 },
-      { n: 93, name: "ad-Duha", pages: 0.4, juz: 30 },
-      { n: 94, name: "ash-Sharh", pages: 0.3, juz: 30 },
-      { n: 95, name: "at-Tin", pages: 0.3, juz: 30 },
-      { n: 96, name: "al-'Alaq", pages: 0.6, juz: 30 },
-      { n: 97, name: "al-Qadr", pages: 0.2, juz: 30 },
-      { n: 98, name: "al-Bayyinah", pages: 0.7, juz: 30 },
-      { n: 99, name: "az-Zalzalah", pages: 0.3, juz: 30 },
-      { n: 100, name: "al-'Adiyat", pages: 0.4, juz: 30 },
-      { n: 101, name: "al-Qari'ah", pages: 0.3, juz: 30 },
-      { n: 102, name: "at-Takathur", pages: 0.3, juz: 30 },
-      { n: 103, name: "al-'Asr", pages: 0.2, juz: 30 },
-      { n: 104, name: "al-Humazah", pages: 0.3, juz: 30 },
-      { n: 105, name: "al-Fil", pages: 0.2, juz: 30 },
-      { n: 106, name: "Quraysh", pages: 0.2, juz: 30 },
-      { n: 107, name: "al-Ma'un", pages: 0.3, juz: 30 },
-      { n: 108, name: "al-Kawthar", pages: 0.2, juz: 30 },
-      { n: 109, name: "al-Kafirun", pages: 0.3, juz: 30 },
-      { n: 110, name: "an-Nasr", pages: 0.2, juz: 30 },
-      { n: 111, name: "al-Masad", pages: 0.2, juz: 30 },
-      { n: 112, name: "al-Ikhlas", pages: 0.2, juz: 30 },
-      { n: 113, name: "al-Falaq", pages: 0.2, juz: 30 },
-      { n: 114, name: "an-Nas", pages: 0.2, juz: 30 }
+    const ALL_SURAH_NAMES = [
+      "al-Fatihah","al-Baqarah","Ali 'Imran","an-Nisa","al-Ma'idah","al-An'am","al-A'raf","al-Anfal","at-Tawbah","Yunus",
+      "Hud","Yusuf","ar-Ra'd","Ibrahim","al-Hijr","an-Nahl","al-Isra","al-Kahf","Maryam","Ta-Ha",
+      "al-Anbiya","al-Hajj","al-Mu'minun","an-Nur","al-Furqan","ash-Shu'ara","an-Naml","al-Qasas","al-'Ankabut","ar-Rum",
+      "Luqman","as-Sajdah","al-Ahzab","Saba","Fatir","Ya-Sin","as-Saffat","Sad","az-Zumar","Ghafir",
+      "Fussilat","ash-Shura","az-Zukhruf","ad-Dukhan","al-Jathiyah","al-Ahqaf","Muhammad","al-Fath","al-Hujurat","Qaf",
+      "adh-Dhariyat","at-Tur","an-Najm","al-Qamar","ar-Rahman","al-Waqi'ah","al-Hadid","al-Mujadilah","al-Hashr","al-Mumtahanah",
+      "as-Saff","al-Jumu'ah","al-Munafiqun","at-Taghabun","at-Talaq","at-Tahrim","al-Mulk","al-Qalam","al-Haqqah","al-Ma'arij",
+      "Nuh","al-Jinn","al-Muzzammil","al-Muddaththir","al-Qiyamah","al-Insan","al-Mursalat","an-Naba","an-Nazi'at","'Abasa",
+      "at-Takwir","al-Infitar","al-Mutaffifin","al-Inshiqaq","al-Buruj","at-Tariq","al-A'la","al-Ghashiyah","al-Fajr","al-Balad",
+      "ash-Shams","al-Layl","ad-Duha","ash-Sharh","at-Tin","al-'Alaq","al-Qadr","al-Bayyinah","az-Zalzalah","al-'Adiyat",
+      "al-Qari'ah","at-Takathur","al-'Asr","al-Humazah","al-Fil","Quraysh","al-Ma'un","al-Kawthar","al-Kafirun","an-Nasr",
+      "al-Masad","al-Ikhlas","al-Falaq","an-Nas"
     ];
+
+    const CORE_SURAHS = {
+      36: { pages: 5.5, juz: "Yasin" },
+      58: { pages: 3.5, juz: 28 }, 59: { pages: 3.5, juz: 28 }, 60: { pages: 2.5, juz: 28 }, 61: { pages: 1.5, juz: 28 },
+      62: { pages: 1.5, juz: 28 }, 63: { pages: 1.5, juz: 28 }, 64: { pages: 2.0, juz: 28 }, 65: { pages: 2.0, juz: 28 }, 66: { pages: 2.0, juz: 28 },
+      67: { pages: 2.5, juz: 29 }, 68: { pages: 2.5, juz: 29 }, 69: { pages: 2.0, juz: 29 }, 70: { pages: 1.5, juz: 29 }, 71: { pages: 1.5, juz: 29 },
+      72: { pages: 2.0, juz: 29 }, 73: { pages: 1.5, juz: 29 }, 74: { pages: 2.0, juz: 29 }, 75: { pages: 1.2, juz: 29 }, 76: { pages: 2.0, juz: 29 }, 77: { pages: 1.5, juz: 29 },
+      78: { pages: 1.5, juz: 30 }, 79: { pages: 1.5, juz: 30 }, 80: { pages: 1.0, juz: 30 }, 81: { pages: 1.0, juz: 30 }, 82: { pages: 0.8, juz: 30 },
+      83: { pages: 1.3, juz: 30 }, 84: { pages: 1.0, juz: 30 }, 85: { pages: 0.9, juz: 30 }, 86: { pages: 0.5, juz: 30 }, 87: { pages: 0.6, juz: 30 },
+      88: { pages: 0.8, juz: 30 }, 89: { pages: 1.2, juz: 30 }, 90: { pages: 0.6, juz: 30 }, 91: { pages: 0.5, juz: 30 }, 92: { pages: 0.7, juz: 30 },
+      93: { pages: 0.4, juz: 30 }, 94: { pages: 0.3, juz: 30 }, 95: { pages: 0.3, juz: 30 }, 96: { pages: 0.6, juz: 30 }, 97: { pages: 0.2, juz: 30 },
+      98: { pages: 0.7, juz: 30 }, 99: { pages: 0.3, juz: 30 }, 100: { pages: 0.4, juz: 30 }, 101: { pages: 0.3, juz: 30 }, 102: { pages: 0.3, juz: 30 },
+      103: { pages: 0.2, juz: 30 }, 104: { pages: 0.3, juz: 30 }, 105: { pages: 0.2, juz: 30 }, 106: { pages: 0.2, juz: 30 }, 107: { pages: 0.3, juz: 30 },
+      108: { pages: 0.2, juz: 30 }, 109: { pages: 0.3, juz: 30 }, 110: { pages: 0.2, juz: 30 }, 111: { pages: 0.2, juz: 30 }, 112: { pages: 0.2, juz: 30 },
+      113: { pages: 0.2, juz: 30 }, 114: { pages: 0.2, juz: 30 }
+    };
+
+    function getSurahName(n) {
+      return ALL_SURAH_NAMES[n - 1] || `Sure ${n}`;
+    }
 
     const WEEK_PLAN = [
       { id: 1, short: "Mo", label: "Tag 1, Mo · Juz 28 (Suren 58–61 · 11 S.)", surahs: [58,59,60,61] },
@@ -438,10 +458,11 @@
 
     function defaultState() {
       const stock = {};
-      SURAHS.forEach(s => {
-        if (s.n === 58) stock[s.n] = { status: "offen", quality: "y" };
-        else if (s.n === 59) stock[s.n] = { status: "teilweise", quality: "y", note: "Ohne letzte 2 Seiten" };
-        else stock[s.n] = { status: "gelernt", quality: "g" };
+      Object.keys(CORE_SURAHS).forEach(k => {
+        const n = parseInt(k, 10);
+        if (n === 58) stock[n] = { status: "offen", quality: "y", note: "" };
+        else if (n === 59) stock[n] = { status: "teilweise", quality: "y", note: "Ohne letzte 2 Seiten" };
+        else stock[n] = { status: "gelernt", quality: "g", note: "" };
       });
       return {
         theme: "dark",
@@ -532,6 +553,7 @@
       window.scrollTo(0, 0);
     }
 
+    // --- TAB 1: WOCHEN-MURAJA'AH ---
     function renderPlan() {
       const pills = document.getElementById("dayPills");
       pills.innerHTML = "";
@@ -551,8 +573,8 @@
       let doneCount = 0;
 
       day.surahs.forEach(sn => {
-        const s = SURAHS.find(x => x.n === sn);
-        const st = state.stock[sn] || { status: "gelernt", quality: "g" };
+        const info = CORE_SURAHS[sn] || { pages: "?", juz: "" };
+        const st = state.stock[sn] || { status: "gelernt", quality: "g", note: "" };
         const key = `${day.id}_${sn}`;
         const isDone = !!state.checkedToday[key];
         if (isDone) doneCount++;
@@ -560,12 +582,13 @@
         const row = document.createElement("div");
         row.className = "surah-row" + (isDone ? " done" : "");
         const statusHint = st.status === "offen" ? " · (noch offen)" : (st.status === "teilweise" ? " · (teilweise)" : "");
+        const noteHint = st.note ? ` · ${st.note}` : "";
         row.innerHTML = `
           <div class="surah-left">
             <input type="checkbox" class="surah-check" ${isDone ? "checked" : ""} onchange="toggleSurahDone('${key}')" />
             <div>
-              <div class="surah-title">${s.n}. ${s.name}</div>
-              <div class="surah-meta">${s.pages} S.${statusHint}</div>
+              <div class="surah-title">${sn}. ${getSurahName(sn)}</div>
+              <div class="surah-meta">${info.pages} S.${statusHint}${noteHint}</div>
             </div>
           </div>
           <div class="ampel-group">
@@ -588,7 +611,7 @@
       renderPlan();
     }
     function setQuality(sn, q) {
-      if (!state.stock[sn]) state.stock[sn] = { status: "gelernt", quality: q };
+      if (!state.stock[sn]) state.stock[sn] = { status: "gelernt", quality: q, note: "" };
       state.stock[sn].quality = q;
       saveState();
       renderPlan();
@@ -602,6 +625,7 @@
       toast("Tages-Häkchen zurückgesetzt");
     }
 
+    // --- TAB 2: LERN-MODUS ---
     function buildLearnPhases() {
       learnPhases = [];
       for (let i = 1; i <= learnChunks; i++) {
@@ -705,16 +729,18 @@
       const sn = parseInt(document.getElementById("learnSurah").value, 10);
       const fromV = document.getElementById("learnFrom").value;
       const toV = document.getElementById("learnTo").value;
-      const s = SURAHS.find(x => x.n === sn);
       const entry = {
+        id: Date.now(),
         date: new Date().toLocaleDateString("de-DE"),
         surah: sn,
-        name: s ? s.name : `Sure ${sn}`,
+        name: getSurahName(sn),
         verses: `${fromV}–${toV}`,
         chunks: learnChunks
       };
       state.sabaqHistory.unshift(entry);
-      if (state.stock[sn] && state.stock[sn].status === "offen") {
+      if (!state.stock[sn]) {
+        state.stock[sn] = { status: "teilweise", quality: "y", note: `Verse ${fromV}–${toV}` };
+      } else if (state.stock[sn].status === "offen") {
         state.stock[sn].status = "teilweise";
       }
       saveState();
@@ -723,12 +749,78 @@
       toast(`Gespeichert: ${entry.name} (${entry.verses})`);
     }
 
+    // --- TAB 3: BESTAND & MANUELLES EDITIEREN ---
+    function loadSurahIntoEditor(snOverride) {
+      const sel = document.getElementById("editSurahSelect");
+      if (snOverride) sel.value = String(snOverride);
+      const sn = parseInt(sel.value, 10);
+      const st = state.stock[sn] || { status: "gelernt", quality: "g", note: "" };
+      document.getElementById("editSurahStatus").value = st.status || "gelernt";
+      document.getElementById("editSurahQuality").value = st.quality || "g";
+      document.getElementById("editSurahNote").value = st.note || "";
+      if (snOverride) window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function saveManualStock() {
+      const sn = parseInt(document.getElementById("editSurahSelect").value, 10);
+      const status = document.getElementById("editSurahStatus").value;
+      const quality = document.getElementById("editSurahQuality").value;
+      const note = document.getElementById("editSurahNote").value.trim();
+      state.stock[sn] = { status, quality, note };
+      saveState();
+      renderStock();
+      renderPlan();
+      toast(`Bestand aktualisiert: ${sn}. ${getSurahName(sn)}`);
+    }
+
+    function addManualSabaq() {
+      const sn = parseInt(document.getElementById("manSabaqSurah").value, 10);
+      const verses = document.getElementById("manSabaqVerses").value.trim() || "Komplett";
+      state.sabaqHistory.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleDateString("de-DE"),
+        surah: sn,
+        name: getSurahName(sn),
+        verses,
+        chunks: "manuell"
+      });
+      if (!state.stock[sn]) {
+        state.stock[sn] = { status: "teilweise", quality: "g", note: verses };
+      }
+      document.getElementById("manSabaqVerses").value = "";
+      saveState();
+      renderStock();
+      renderPlan();
+      toast("Manuell im Sabaq-Verlauf gespeichert");
+    }
+
+    function editSabaqEntry(idx) {
+      const item = state.sabaqHistory[idx];
+      if (!item) return;
+      const newVerses = prompt(`Verse für Sure ${item.surah} (${item.name}) bearbeiten:`, item.verses);
+      if (newVerses === null) return;
+      item.verses = newVerses.trim() || item.verses;
+      saveState();
+      renderStock();
+      toast("Eintrag aktualisiert");
+    }
+
+    function deleteSabaqEntry(idx) {
+      state.sabaqHistory.splice(idx, 1);
+      saveState();
+      renderStock();
+      toast("Eintrag gelöscht");
+    }
+
     function renderStock() {
       const list = document.getElementById("stockList");
       list.innerHTML = "";
       let learned = 0, partial = 0, open = 0;
-      SURAHS.forEach(s => {
-        const st = state.stock[s.n] || { status: "gelernt", quality: "g" };
+
+      const surahNums = Object.keys(state.stock).map(k => parseInt(k, 10)).sort((a, b) => a - b);
+      surahNums.forEach(n => {
+        const st = state.stock[n];
+        const info = CORE_SURAHS[n];
         if (st.status === "gelernt") learned++;
         else if (st.status === "teilweise") partial++;
         else open++;
@@ -736,12 +828,18 @@
         const row = document.createElement("div");
         row.className = "surah-row";
         const badgeColor = st.status === "gelernt" ? "var(--green)" : (st.status === "teilweise" ? "var(--yellow)" : "var(--gray)");
+        const metaParts = [];
+        if (info) metaParts.push(`Juz ${info.juz} · ${info.pages} S.`);
+        if (st.note) metaParts.push(st.note);
         row.innerHTML = `
-          <div>
-            <div class="surah-title">${s.n}. ${s.name}</div>
-            <div class="surah-meta">Juz ${s.juz} · ${s.pages} S.${st.note ? " · " + st.note : ""}</div>
+          <div style="min-width:0;flex:1;">
+            <div class="surah-title">${n}. ${getSurahName(n)}</div>
+            <div class="surah-meta">${metaParts.join(" · ") || "Manuell hinzugefügt"}</div>
           </div>
-          <button class="btn small" style="background:${badgeColor};color:#fff;" onclick="cycleStockStatus(${s.n})">${st.status}</button>
+          <div class="ampel-group">
+            <button class="btn secondary small" onclick="loadSurahIntoEditor(${n})" title="Bearbeiten">✏️</button>
+            <button class="btn small" style="background:${badgeColor};color:#fff;" onclick="cycleStockStatus(${n})">${st.status}</button>
+          </div>
         `;
         list.appendChild(row);
       });
@@ -749,11 +847,19 @@
 
       const hist = document.getElementById("sabaqHistory");
       if (!state.sabaqHistory.length) {
-        hist.innerHTML = `<p class="hint">Noch keine neuen Verse über den Lern-Modus bestätigt.</p>`;
+        hist.innerHTML = `<p class="hint">Noch keine Einträge im Sabaq-Verlauf.</p>`;
       } else {
-        hist.innerHTML = state.sabaqHistory.slice(0, 15).map(h =>
-          `<div class="pair-line">• <strong>${h.date}</strong>: Sure ${h.surah} (${h.name}), Verse ${h.verses} (${h.chunks} Chunks)</div>`
-        ).join("");
+        hist.innerHTML = state.sabaqHistory.slice(0, 25).map((h, idx) => `
+          <div class="pair-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div class="pair-line" style="margin:0;">
+              <strong>${h.date}</strong> · Sure ${h.surah} (${h.name}): <strong>${h.verses}</strong>
+            </div>
+            <div class="ampel-group">
+              <button class="btn secondary small" onclick="editSabaqEntry(${idx})">✏️</button>
+              <button class="btn secondary small" onclick="deleteSabaqEntry(${idx})">✕</button>
+            </div>
+          </div>
+        `).join("");
       }
     }
 
@@ -767,17 +873,17 @@
       renderPlan();
     }
 
+    // --- TAB 4: TARTEEL-LOG & MUTASHABIHAT ---
     function addTarteelError() {
       const sn = parseInt(document.getElementById("errSurah").value, 10);
       const v = document.getElementById("errVerse").value || "?";
       const type = document.getElementById("errType").value;
       const note = document.getElementById("errNote").value.trim();
-      const s = SURAHS.find(x => x.n === sn);
       state.tarteelErrors.unshift({
         id: Date.now(),
         date: new Date().toLocaleDateString("de-DE"),
         surah: sn,
-        name: s ? s.name : `Sure ${sn}`,
+        name: getSurahName(sn),
         verse: v,
         type,
         note
@@ -871,6 +977,7 @@
       `).join("");
     }
 
+    // --- TAB 5: BACKUP ---
     function exportBackupFile() {
       const json = JSON.stringify(state, null, 2);
       const blob = new Blob([json], { type: "application/json" });
@@ -919,11 +1026,16 @@
     }
 
     function populateSurahSelects() {
-      const opts = SURAHS.map(s => `<option value="${s.n}">${s.n}. ${s.name}</option>`).join("");
-      document.getElementById("learnSurah").innerHTML = opts;
+      const allOpts = ALL_SURAH_NAMES.map((name, i) => `<option value="${i+1}">${i+1}. ${name}</option>`).join("");
+      document.getElementById("learnSurah").innerHTML = allOpts;
       document.getElementById("learnSurah").value = "59";
-      document.getElementById("errSurah").innerHTML = opts;
+      document.getElementById("errSurah").innerHTML = allOpts;
       document.getElementById("errSurah").value = "68";
+      document.getElementById("editSurahSelect").innerHTML = allOpts;
+      document.getElementById("editSurahSelect").value = "59";
+      document.getElementById("manSabaqSurah").innerHTML = allOpts;
+      document.getElementById("manSabaqSurah").value = "59";
+      loadSurahIntoEditor();
     }
 
     function initAll() {
